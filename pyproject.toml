@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aa-lpstore"
+dynamic = ["version"]
+description = "Alliance Auth app that ranks every NPC LP store offer by ISK/LP against Jita buy and sell orders, with 7-day market volume."
+readme = "README.md"
+requires-python = ">=3.10"
+classifiers = [
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "allianceauth>=4.0,<6",
+    "requests>=2.28",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "lpstore.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["lpstore*"]
+
+[tool.setuptools.package-data]
+lpstore = ["templates/lpstore/*.html"]

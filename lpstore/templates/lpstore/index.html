@@ -1,0 +1,127 @@
+{% extends "lpstore/base.html" %}
+{% load lpstore_tags %}
+
+{% block lpstore_content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-3">
+                <label class="form-label small mb-1" for="{{ form.corporation.id_for_label }}">LP store</label>
+                {{ form.corporation }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+                {{ form.q }}
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="{{ form.basis.id_for_label }}">{{ form.basis.label }}</label>
+                {{ form.basis }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="{{ form.min_volume.id_for_label }}">{{ form.min_volume.label }}</label>
+                {{ form.min_volume }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="{{ form.max_days.id_for_label }}">Max. days to sell</label>
+                {{ form.max_days }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="{{ form.min_isk_per_lp.id_for_label }}">{{ form.min_isk_per_lp.label }}</label>
+                {{ form.min_isk_per_lp }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="{{ form.limit.id_for_label }}">Rows</label>
+                {{ form.limit }}
+            </div>
+            <div class="col-12 col-md-5">
+                <div class="form-check form-check-inline">
+                    {{ form.include_blueprints }}
+                    <label class="form-check-label small" for="{{ form.include_blueprints.id_for_label }}">{{ form.include_blueprints.label }}</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    {{ form.include_unpriced }}
+                    <label class="form-check-label small" for="{{ form.include_unpriced.id_for_label }}">{{ form.include_unpriced.label }}</label>
+                </div>
+            </div>
+            <div class="col-12 col-md-3 text-md-end">
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                <a href="{% url 'lpstore:index' %}" class="btn btn-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title mb-0">
+            Offers ranked by ISK/LP ({% if basis == "sell" %}listed as Jita sell orders{% else %}sold into Jita buy orders{% endif %})
+            <span class="text-muted small">— showing {{ rows|length }} of {{ total }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if rows %}
+        <div class="table-responsive">
+            <table id="lpstore-offers" class="table table-striped table-hover lpstore-table w-100">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>LP store</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">LP</th>
+                        <th class="text-end">ISK cost</th>
+                        <th class="text-end">Req. items</th>
+                        <th class="text-end">Jita sell</th>
+                        <th class="text-end">Jita buy</th>
+                        <th class="text-end" title="Profit per redemption after fees, sold into buy orders">Profit (buy)</th>
+                        <th class="text-end" title="ISK per LP when selling into Jita buy orders">ISK/LP buy</th>
+                        <th class="text-end" title="ISK per LP when listing at the lowest Jita sell price">ISK/LP sell</th>
+                        <th class="text-end" title="Units traded in the region over the last {{ history_days }} days">{{ history_days }}d volume</th>
+                        <th class="text-end" title="ISK traded over the last {{ history_days }} days">{{ history_days }}d ISK</th>
+                        <th class="text-end" title="Days of average volume needed to sell one redemption">Days/redemption</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in rows %}
+                    <tr>
+                        <td data-order="{{ r.item_name }}">
+                            <img class="type-icon" loading="lazy" alt="" src="https://images.evetech.net/types/{{ r.type_id }}/{% if r.is_blueprint %}bpc{% else %}icon{% endif %}?size=32">
+                            <a href="{% url 'lpstore:offer' r.offer_id %}">{{ r.item_name }}</a>
+                            {% if r.is_blueprint %}<span class="badge text-bg-info ms-1">BPC</span>{% endif %}
+                            {% if r.missing_prices %}<span class="badge text-bg-warning ms-1" title="Some prices are missing">partial</span>{% endif %}
+                        </td>
+                        <td>{{ r.corporation_name }}</td>
+                        <td class="text-end" data-order="{{ r.quantity }}">{{ r.quantity|num }}</td>
+                        <td class="text-end" data-order="{{ r.lp_cost }}">{{ r.lp_cost|num }}</td>
+                        <td class="text-end" data-order="{{ r.isk_cost }}">{{ r.isk_cost|isk }}</td>
+                        <td class="text-end" data-order="{{ r.required_items_cost|sortval }}">{{ r.required_items_cost|isk }}</td>
+                        <td class="text-end" data-order="{{ r.product_sell_min|sortval }}">{{ r.product_sell_min|isk }}</td>
+                        <td class="text-end" data-order="{{ r.product_buy_max|sortval }}">{{ r.product_buy_max|isk }}</td>
+                        <td class="text-end {% if r.profit_buy < 0 %}lpstore-neg{% endif %}" data-order="{{ r.profit_buy|sortval }}">{{ r.profit_buy|isk }}</td>
+                        <td class="text-end fw-semibold {% if r.isk_per_lp_buy < 0 %}lpstore-neg{% endif %}" data-order="{{ r.isk_per_lp_buy|sortval }}">{{ r.isk_per_lp_buy|num:0 }}</td>
+                        <td class="text-end fw-semibold {% if r.isk_per_lp_sell < 0 %}lpstore-neg{% endif %}" data-order="{{ r.isk_per_lp_sell|sortval }}">{{ r.isk_per_lp_sell|num:0 }}</td>
+                        <td class="text-end" data-order="{{ r.volume_7d|sortval }}">{{ r.volume_7d|num }}</td>
+                        <td class="text-end" data-order="{{ r.isk_volume_7d|sortval }}">{{ r.isk_volume_7d|isk:1 }}</td>
+                        <td class="text-end" data-order="{% if r.days_to_sell is None %}1e30{% else %}{{ r.days_to_sell }}{% endif %}">{{ r.days_to_sell|num:1 }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p class="mb-0">No offers match. If this is a new install, run <code>python manage.py lpstore_refresh</code> once, or wait for the scheduled tasks.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock lpstore_content %}
+
+{% block extra_script %}
+    document.addEventListener("DOMContentLoaded", function () {
+        if (document.getElementById("lpstore-offers")) {
+            new DataTable("#lpstore-offers", {
+                order: [[{% if basis == "sell" %}10{% else %}9{% endif %}, "desc"]],
+                pageLength: 50,
+                lengthMenu: [25, 50, 100, 250, 500],
+            });
+        }
+    });
+{% endblock extra_script %}

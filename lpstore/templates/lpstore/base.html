@@ -1,0 +1,44 @@
+{% extends "allianceauth/base-bs5.html" %}
+
+{% block page_title %}LP Store Analyzer{% endblock page_title %}
+
+{% block header_nav_brand %}LP Store Analyzer{% endblock header_nav_brand %}
+
+{% block header_nav_collapse_left %}
+    <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'lpstore:index' %}">Offers</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'stores' %}active{% endif %}" href="{% url 'lpstore:stores' %}">Best store</a>
+    </li>
+{% endblock header_nav_collapse_left %}
+
+{% block extra_css %}
+    {% include "bundles/datatables-2-css-bs5.html" %}
+    <style>
+        .lpstore-table td, .lpstore-table th { white-space: nowrap; font-size: .875rem; vertical-align: middle; }
+        .lpstore-table img.type-icon { width: 24px; height: 24px; margin-right: .35rem; }
+        .lpstore-neg { color: var(--bs-danger); }
+        .lpstore-pos { color: var(--bs-success); }
+    </style>
+{% endblock extra_css %}
+
+{% block content %}
+    {% block lpstore_content %}{% endblock lpstore_content %}
+
+    {% if freshness %}
+        <p class="text-muted small mt-3 mb-0">
+            Offers: {{ freshness.offers|default:"never"|date:"Y-m-d H:i" }} ·
+            Jita orders: {{ freshness.orders|default:"never"|date:"Y-m-d H:i" }} ·
+            {{ history_days }}-day volume: {{ freshness.history|default:"never"|date:"Y-m-d H:i" }} ·
+            Valued: {{ freshness.valuations|default:"never"|date:"Y-m-d H:i" }} (EVE time).
+            Fees: sales tax {{ sales_tax_pct|floatformat:3 }}%, broker fee {{ broker_fee_pct|floatformat:2 }}%.
+            Required items priced at Jita {% if required_basis == "buy" %}buy{% else %}sell{% endif %}.
+            Volume comes from ESI market history, which covers the whole region (The Forge for Jita), not only the station.
+        </p>
+    {% endif %}
+{% endblock content %}
+
+{% block extra_javascript %}
+    {% include "bundles/datatables-2-js-bs5.html" %}
+{% endblock extra_javascript %}

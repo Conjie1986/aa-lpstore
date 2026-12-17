@@ -1,0 +1,105 @@
+{% extends "lpstore/base.html" %}
+{% load lpstore_tags %}
+
+{% block lpstore_content %}
+<div class="mb-3">
+    <a href="{% url 'lpstore:index' %}?corporation={{ offer.corporation_id }}" class="btn btn-secondary btn-sm">&larr; {{ offer.corporation.name }} offers</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header">
+                <div class="card-title mb-0">
+                    <img alt="" class="me-2" src="https://images.evetech.net/types/{{ offer.type_id }}/{% if valuation.is_blueprint %}bpc{% else %}icon{% endif %}?size=32">
+                    {{ offer.quantity|num }} × {{ product_name }}
+                </div>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm lpstore-table mb-0">
+                    <tr><th>LP store</th><td>{{ offer.corporation.name }}</td></tr>
+                    <tr><th>LP cost</th><td>{{ offer.lp_cost|num }}</td></tr>
+                    <tr><th>ISK cost</th><td>{{ offer.isk_cost|num }} ISK</td></tr>
+                    {% if offer.ak_cost %}<tr><th>Analysis Kredits</th><td>{{ offer.ak_cost|num }}</td></tr>{% endif %}
+                    <tr><th>Required items</th><td>{{ valuation.required_items_cost|num }} ISK</td></tr>
+                    <tr><th>Jita sell (lowest)</th><td>{{ product_stat.sell_min|num:2 }} ISK · {{ product_stat.sell_volume|num }} units listed</td></tr>
+                    <tr><th>Jita buy (highest)</th><td>{{ product_stat.buy_max|num:2 }} ISK · {{ product_stat.buy_volume|num }} units wanted</td></tr>
+                    <tr><th>{{ history_days }}-day volume</th><td>{{ product_stat.volume_7d|num }} units · {{ product_stat.isk_volume_7d|isk }} ISK · traded on {{ product_stat.trade_days_7d|default:0 }} days</td></tr>
+                    <tr><th>{{ history_days }}-day average price</th><td>{{ product_stat.avg_price_7d|num:2 }} ISK</td></tr>
+                    <tr><th>Days of volume per redemption</th><td>{{ valuation.days_to_sell|num:2 }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header"><div class="card-title mb-0">Returns per redemption</div></div>
+            <div class="card-body">
+                {% if valuation %}
+                <table class="table table-sm lpstore-table mb-0">
+                    <thead><tr><th></th><th class="text-end">Into buy orders</th><th class="text-end">As sell order</th></tr></thead>
+                    <tr><th>Net revenue</th><td class="text-end">{{ valuation.revenue_buy|num }}</td><td class="text-end">{{ valuation.revenue_sell|num }}</td></tr>
+                    <tr><th>Profit</th><td class="text-end">{{ valuation.profit_buy|num }}</td><td class="text-end">{{ valuation.profit_sell|num }}</td></tr>
+                    <tr><th>ISK/LP</th><td class="text-end fw-semibold">{{ valuation.isk_per_lp_buy|num }}</td><td class="text-end fw-semibold">{{ valuation.isk_per_lp_sell|num }}</td></tr>
+                </table>
+                <p class="text-muted small mt-2 mb-0">
+                    Into buy orders: sales tax only. As sell order: sales tax and broker fee, and you wait for a buyer.
+                    {% if valuation.is_blueprint %}This is a blueprint copy, which cannot be sold on the market; its value depends on what you build from it.{% endif %}
+                </p>
+                {% else %}
+                    <p class="mb-0">Not valued yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><div class="card-title mb-0">Required items (priced at Jita {% if required_basis == "buy" %}buy{% else %}sell{% endif %})</div></div>
+    <div class="card-body">
+        {% if required %}
+        <table class="table table-sm table-striped lpstore-table mb-0">
+            <thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Jita sell</th><th class="text-end">Jita buy</th><th class="text-end">Line cost</th><th class="text-end">{{ history_days }}d volume</th></tr></thead>
+            <tbody>
+            {% for item in required %}
+                <tr>
+                    <td><img class="type-icon" alt="" src="https://images.evetech.net/types/{{ item.type_id }}/icon?size=32">{{ item.name }}</td>
+                    <td class="text-end">{{ item.quantity|num }}</td>
+                    <td class="text-end">{{ item.stat.sell_min|num:2 }}</td>
+                    <td class="text-end">{{ item.stat.buy_max|num:2 }}</td>
+                    <td class="text-end">{{ item.line|num }}</td>
+                    <td class="text-end">{{ item.stat.volume_7d|num }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p class="mb-0">None.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if other_stores %}
+<div class="card">
+    <div class="card-header"><div class="card-title mb-0">The same item in other LP stores</div></div>
+    <div class="card-body">
+        <table class="table table-sm table-striped lpstore-table mb-0">
+            <thead><tr><th>LP store</th><th class="text-end">Qty</th><th class="text-end">LP</th><th class="text-end">ISK cost</th><th class="text-end">ISK/LP buy</th><th class="text-end">ISK/LP sell</th></tr></thead>
+            <tbody>
+            {% for o in other_stores %}
+                <tr>
+                    <td><a href="{% url 'lpstore:offer' o.offer_id %}">{{ o.corporation_name }}</a></td>
+                    <td class="text-end">{{ o.quantity|num }}</td>
+                    <td class="text-end">{{ o.lp_cost|num }}</td>
+                    <td class="text-end">{{ o.isk_cost|isk }}</td>
+                    <td class="text-end">{{ o.isk_per_lp_buy|num }}</td>
+                    <td class="text-end">{{ o.isk_per_lp_sell|num }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock lpstore_content %}
